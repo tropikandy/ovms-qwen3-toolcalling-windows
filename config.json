@@ -1,0 +1,126 @@
+{
+  "_description": "OVMS + Qwen3 local AI stack — machine-readable config for agents and scripts",
+  "_repo": "https://github.com/aelarsson/ovms-qwen3-toolcalling-windows",
+  "server": "ovms",
+  "min_version": "2026.2",
+  "build_variant": "python_on",
+  "base_url": "http://localhost:8001/v3",
+  "chat_endpoint": "http://localhost:8001/v3/chat/completions",
+  "models_endpoint": "http://localhost:8001/v3/models",
+  "tool_calling": true,
+  "tool_parser": "hermes3",
+  "reasoning_parser": null,
+  "enable_tool_guided_generation": true,
+  "target_device": "GPU",
+  "models": {
+    "14b": {
+      "hf_id": "OpenVINO/Qwen3-14B-int4-ov",
+      "ovms_model_name": "Qwen3-14B-int4-ov",
+      "size_gb": 9.25,
+      "min_vram_gb": 12,
+      "context_length": 40960,
+      "status": "tested",
+      "tested_on": "Intel Core Ultra 7 258V, Arc 140V iGPU, 32 GB LPDDR5X"
+    },
+    "7b": {
+      "hf_id": "OpenVINO/Qwen3-7B-int4-ov",
+      "ovms_model_name": "Qwen3-7B-int4-ov",
+      "size_gb": 4.5,
+      "min_vram_gb": 6,
+      "context_length": 40960,
+      "status": "projected",
+      "tested_on": null
+    }
+  },
+  "hardware": [
+    {
+      "name": "Lunar Lake iGPU — Arc 140V (Core Ultra 258V, 32 GB shared)",
+      "usable_vram_gb": 15,
+      "recommended_model": "Qwen3-14B-int4-ov",
+      "speed_tok_s": "10-12",
+      "status": "tested"
+    },
+    {
+      "name": "Lunar Lake iGPU — Arc 140V (Core Ultra 200V, 16 GB shared)",
+      "usable_vram_gb": 9,
+      "recommended_model": "Qwen3-7B-int4-ov",
+      "speed_tok_s": "8-10",
+      "status": "projected"
+    },
+    {
+      "name": "Arc B580 discrete (12 GB GDDR6)",
+      "usable_vram_gb": 12,
+      "recommended_model": "Qwen3-7B-int4-ov",
+      "speed_tok_s": "18-22",
+      "status": "projected"
+    },
+    {
+      "name": "Arc B570 discrete (10 GB GDDR6)",
+      "usable_vram_gb": 10,
+      "recommended_model": "Qwen3-7B-int4-ov",
+      "speed_tok_s": "15-18",
+      "status": "projected"
+    },
+    {
+      "name": "Arc A770 discrete (16 GB GDDR6)",
+      "usable_vram_gb": 16,
+      "recommended_model": "Qwen3-14B-int4-ov",
+      "speed_tok_s": "20-25",
+      "status": "projected"
+    },
+    {
+      "name": "Arc A750 discrete (8 GB GDDR6)",
+      "usable_vram_gb": 8,
+      "recommended_model": "Qwen3-7B-int4-ov",
+      "speed_tok_s": "12-15",
+      "status": "projected"
+    },
+    {
+      "name": "Meteor Lake iGPU — Arc 8 (Core Ultra 100H/U, 16 GB shared)",
+      "usable_vram_gb": 7,
+      "recommended_model": "Qwen3-7B-int4-ov",
+      "speed_tok_s": "5-7",
+      "status": "projected"
+    },
+    {
+      "name": "Arrow Lake desktop iGPU (Core Ultra 200S)",
+      "usable_vram_gb": 2,
+      "recommended_model": null,
+      "speed_tok_s": null,
+      "status": "projected",
+      "note": "Too small for LLM inference — add discrete Arc GPU"
+    }
+  ],
+  "known_gotchas": [
+    {
+      "id": "python_on_required",
+      "summary": "Use python_on build — python_off silently disables tool calling",
+      "detail": "OVMS ships python_on and python_off Windows builds. The python_off build accepts --enable_tool_guided_generation but ignores it. tool_calls will always be empty."
+    },
+    {
+      "id": "v3_not_v1",
+      "summary": "API prefix is /v3/ not /v1/",
+      "detail": "OVMS LLM API lives at /v3/chat/completions and /v3/models. Sending to /v1/chat/completions returns {\"error\": \"Invalid request URL\"}."
+    },
+    {
+      "id": "tool_parser_hermes3",
+      "summary": "Use tool_parser=hermes3 for Qwen3-instruct, not qwen3coder",
+      "detail": "qwen3coder is only for the Qwen3-Coder model variant. OpenVINO/Qwen3-*-int4-ov are instruct variants — use hermes3."
+    },
+    {
+      "id": "parser_conflict",
+      "summary": "hermes3 tool_parser and gemma4 reasoning_parser cannot be used together",
+      "detail": "Combining them causes: 'Cannot use tool parser hermes3 with reasoning parser gemma4 as they have different requirements for special tokens in streaming mode'. Omit --reasoning_parser entirely."
+    },
+    {
+      "id": "setupvars_scope",
+      "summary": "setupvars.ps1 must run in the same process as ovms.exe",
+      "detail": "PATH changes from setupvars.ps1 don't persist across PowerShell sessions. Run both in the same script or you get exit 0xC0000135 (DLL not found)."
+    },
+    {
+      "id": "model_name_match",
+      "summary": "Model name in API requests must match the --source_model directory name",
+      "detail": "OVMS serves the model under the folder name passed to --source_model. Mismatches return a 404-style error."
+    }
+  ]
+}
